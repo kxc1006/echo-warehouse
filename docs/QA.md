@@ -7,6 +7,17 @@
 - 0.4 加入四格背包、物资重量和估值、掉包与交接、重载限用手枪、共同撤离和本机仓库。
 - 0.5 加入独立靶场，分别调整五把枪的开镜、后坐力、回正和命中反馈。
 - 0.6 更新枪械、仓库材质与灯光，加纸靶，并重新对齐第一人称握持、枪口和瞄具。
+- 0.7 更新第一人称手臂，加入换匣、散射枪逐颗装填和切枪动作。
+
+## 0.7 验证
+
+- [x] Windows 发行版录制了手枪退匣、卡宾枪插匣、散射枪装填和切枪画面。
+- [x] 双手各有 16 根骨骼，换弹时辅助手跟随动画，装填结束只结算一次弹药。
+- [x] 切枪期间禁射，旧枪放低再替换模型，取消未完成的装填不会扣储备弹。
+- [x] 散射枪在缺三发的测试中展示三次装填，并从储备扣除三发。
+- [x] 同机双开同步切枪与换弹，房主结算客户端弹药，随后共同撤离。
+- [x] 靶场枪感、角色能力、守卫、单人行动与搜刮撤离通过回归。
+- [ ] 针对五把枪继续人工检查极端视角的手指穿插。
 
 ## 0.6 验证
 
@@ -27,3 +38,5 @@
 - Poly Haven 的仓库箱组、地坪、混凝土、钢板和环境图。[Old Military Crate](https://polyhaven.com/a/old_military_crate) · [Hangar Concrete Floor](https://polyhaven.com/a/hangar_concrete_floor) · [Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) · [Metal Plate](https://polyhaven.com/a/metal_plate) · [Small Workshop](https://polyhaven.com/a/small_workshop)
 - 卡宾枪使用 nisu 的模型和贴图。[OpenGameArt · M4A1](https://opengameart.org/content/m4a1-assault-rifle)
 - 冲锋枪、散射枪、红点瞄具和消音器使用 3D Assets 的模型。[FPS Guns and Shooting Range](https://3dassets.dev/packs/fps-weapon-set-and-firing-range)
+- 左右手基于 Innerscene 从 MakeHuman/MPFB 制作的手部模型。项目重新设置了握姿，给双手配置了皮革和护指材质。[Posable Anatomical Right Hand](https://www.innerscene.com/tools/library/3d-parts/posable-anatomical-right-hand-f6098b4f)
+- 手套和衣袖使用 Poly Haven 的皮革和粗布法线、粗糙度贴图。[Fabric Leather 01](https://polyhaven.com/a/fabric_leather_01) · [Rough Linen](https://polyhaven.com/a/rough_linen)

@@ -61,7 +61,7 @@ var range_choice := 0
 func _ready() -> void:
 	flags = OS.get_cmdline_user_args()
 	loot_cursor = randi_range(0, Warehouse.LOOT_SITES.size() - 1)
-	get_window().title = "回声仓库 0.6 · 写实材质"
+	get_window().title = "回声仓库 0.7 · 武器操作"
 	world = Warehouse.new()
 	add_child(world)
 	world.build()
@@ -93,7 +93,7 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(on_connected)
 	multiplayer.connection_failed.connect(on_connection_failed)
 	multiplayer.server_disconnected.connect(on_server_disconnected)
-	if flags.has("--preview") or flags.has("--smoke-solo") or flags.has("--smoke-ai") or flags.has("--smoke-roles") or flags.has("--smoke-weapons") or flags.has("--smoke-cargo") or flags.has("--smoke-range") or flags.has("--smoke-host") or flags.has("--smoke-client"):
+	if flags.has("--preview") or flags.has("--preview-handling") or flags.has("--smoke-handling") or flags.has("--smoke-solo") or flags.has("--smoke-ai") or flags.has("--smoke-roles") or flags.has("--smoke-weapons") or flags.has("--smoke-cargo") or flags.has("--smoke-range") or flags.has("--smoke-host") or flags.has("--smoke-client"):
 		var qa: Node = load("res://qa.gd").new()
 		add_child(qa)
 		qa.run.call_deferred(self)
@@ -645,7 +645,7 @@ func handle_action(id: int, action: String, parameter := 0) -> void:
 				else:
 					interact_armory(id, actor)
 		"reload":
-			if actor.reload_time == 0.0 and actor.ammo < actor.magazine_capacity() and actor.reserve > 0:
+			if actor.reload_time == 0.0 and actor.equip_time <= Operator.READY_TIME and actor.ammo < actor.magazine_capacity() and actor.reserve > 0:
 				actor.reload_time = Weapons.KITS[actor.weapon].reload
 		"slot_one":
 			actor.switch_weapon(0)
@@ -713,7 +713,7 @@ func interact_armory(id: int, actor: Operator) -> void:
 
 
 func fire(id: int, actor: Operator) -> void:
-	if actor.ammo == 0 or actor.fire_wait > 0 or actor.reload_time > 0 or actor.dash_time > 0:
+	if actor.ammo == 0 or actor.fire_wait > 0 or actor.reload_time > 0 or actor.dash_time > 0 or actor.equip_time > Operator.READY_TIME:
 		return
 	if actor.hands_busy() and not Weapons.KITS[actor.weapon].one_hand:
 		return
@@ -1022,7 +1022,7 @@ func publish_state() -> void:
 	var guard_list := []
 	for id in actors:
 		var actor: Operator = actors[id]
-		list[id] = [actor.role, actor.position, actor.rotation.y, actor.hp, actor.ammo, actor.reserve, actor.reload_time, actor.stress, actor.breathing, actor.overloaded, actor.checking, actor.stun, actor.dash_cooldown, actor.flash_available, actor.dragging, Vector3i(actor.weapon, actor.weapon_slot, actor.alternate), actor.search_left]
+		list[id] = [actor.role, actor.position, actor.rotation.y, actor.hp, actor.ammo, actor.reserve, actor.reload_time, actor.stress, actor.breathing, actor.overloaded, actor.checking, actor.stun, actor.dash_cooldown, actor.flash_available, actor.dragging, Vector3i(actor.weapon, actor.weapon_slot, actor.alternate), actor.search_left, actor.equip_time]
 	for guard in guards:
 		guard_list.append([guard.position, guard.yaw, guard.health])
 	set_guard_views(guard_list)
@@ -1070,14 +1070,7 @@ func receive_state(list: Dictionary, guard_list: Array, owner_id: int, position_
 		actor.flash_available = state[13]
 		actor.dragging = state[14]
 		var weapon_state: Vector3i = state[15]
-		if actor.weapon != weapon_state.x:
-			actor.weapon = weapon_state.x
-			actor.aim_amount = 0.0
-			actor.view_kick = Vector2.ZERO
-			actor.recoil = 0.0
-			actor.recoil_sequence = 0
-			actor.since_shot = 5.0
-			actor.refresh_weapon_model()
+		actor.apply_equipped_weapon(weapon_state.x, state[17] if state.size() > 17 else 0.0)
 		actor.weapon_slot = weapon_state.y
 		actor.alternate = weapon_state.z
 		actor.search_left = state[16]
@@ -1183,8 +1176,8 @@ func receive_event(event: String, spot: Vector3, toward: Vector3, id: int, detai
 			var face := (toward - spot).normalized()
 			var muzzle := spot + face * 0.50 - Vector3.UP * 0.12
 			if id == multiplayer.get_unique_id() and local != null:
-				if is_instance_valid(local.rig):
-					muzzle = local.rig.to_global(Weapons.local_muzzle(detail))
+				if is_instance_valid(local.weapon_model):
+					muzzle = local.weapon_model.to_global(Weapons.local_muzzle(detail))
 				if mode == "join":
 					local.add_weapon_recoil()
 			feedback.muzzle(muzzle, Weapons.FEEL[detail].flash)

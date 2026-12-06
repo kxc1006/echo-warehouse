@@ -4,12 +4,19 @@ const Roles = preload("res://roles.gd")
 const Weapons = preload("res://weapons.gd")
 const Salvage = preload("res://salvage.gd")
 const Realism = preload("res://realism.gd")
+const ViewWeapon = preload("res://view_weapon.gd")
+
+const SWITCH_TIME := 0.32
+const RAISE_TIME := 0.19
+const READY_TIME := 0.055
 
 var role: int = 0
 var hp: int = 100
 var ammo: int = 8
 var reserve: int = 24
 var reload_time: float = 0.0
+var visible_reload_time: float = 0.0
+var equip_time: float = 0.0
 var fire_wait: float = 0.0
 var stress: float = 0.0
 var breathing: float = 0.0
@@ -34,7 +41,7 @@ var weapon := Weapons.SERVICE
 var weapon_slot := 0
 var alternate := -1
 var holsters := [Vector3i(Weapons.SERVICE, 8, 24), Vector3i(-1, 0, 0)]
-var weapon_model: Node3D
+var weapon_model: ViewWeapon
 var model_warehouse: Node3D
 var aim_amount := 0.0
 var view_kick := Vector2.ZERO
@@ -93,64 +100,47 @@ func setup(warehouse: Node3D, new_role: int, local: bool) -> void:
 		Realism.add_view_lighting(camera)
 		rig = Node3D.new()
 		camera.add_child(rig)
-		refresh_weapon_model()
+		refresh_weapon_model(weapon)
 
 
-func refresh_weapon_model() -> void:
+func refresh_weapon_model(display_weapon: int) -> void:
 	if rig == null:
 		return
 	if weapon_model != null:
 		weapon_model.hide()
 		weapon_model.queue_free()
-	weapon_model = Node3D.new()
+	weapon_model = ViewWeapon.new()
 	rig.add_child(weapon_model)
-	Weapons.draw_model(model_warehouse, weapon_model, weapon, Weapons.KITS[weapon].tint)
-	build_grips()
-	for mesh: MeshInstance3D in weapon_model.find_children("*", "MeshInstance3D", true, false):
-		mesh.layers = Realism.VIEW_LAYER
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	weapon_model.setup(model_warehouse, display_weapon, single_grip())
 
 
-func build_grips() -> void:
-	var hand := Vector3(0.251, -0.202, -0.424)
-	match weapon:
-		Weapons.HUSH:
-			hand.z += 0.01
-		Weapons.CARBINE:
-			hand = Vector3(0.251, -0.256, -0.499)
-		Weapons.SMG:
-			hand = Vector3(0.252, -0.207, -0.48)
-		Weapons.SCATTER:
-			hand = Vector3(0.248, -0.202, -0.43)
-	var wrist := hand + Vector3(0.016, -0.058, 0.081)
-	arm_segment(wrist, Vector3(0.38, -0.45, -0.02), 0.046, Color("31352e"))
-	arm_segment(wrist, wrist + Vector3(0.009, -0.018, 0.030), 0.047, Color("252a28"))
-	arm_segment(hand, wrist, 0.038, Color("302f2c"))
-	for i in 3:
-		var finger := hand + Vector3(0.009, -0.024 - i * 0.017, -0.009 + i * 0.008)
-		arm_segment(finger, finger + Vector3(-0.037, 0.0, -0.020), 0.013, Color("262624"))
-	arm_segment(hand + Vector3(0.014, 0.009, 0.014), hand + Vector3(0.008, -0.006, -0.065), 0.013, Color("3d3b36"))
-	if not Weapons.KITS[weapon].one_hand:
-		var supporting := Vector3(0.205, -0.228, -0.78 if weapon == Weapons.CARBINE else -0.72)
-		var cuff := supporting + Vector3(-0.038, -0.045, 0.075)
-		arm_segment(cuff, Vector3(0.044, -0.56, -0.31), 0.047, Color("31352e"))
-		arm_segment(supporting, cuff, 0.039, Color("302f2c"))
-		arm_segment(supporting, supporting + Vector3(0.021, 0.041, -0.005), 0.019, Color("262624"))
+func single_grip() -> bool:
+	return role == Roles.DASH or hands_busy()
 
 
-func arm_segment(from: Vector3, to: Vector3, radius: float, tint: Color) -> void:
-	var segment := MeshInstance3D.new()
-	var tube := CapsuleMesh.new()
-	var direction := to - from
-	tube.radius = radius
-	tube.height = direction.length() + radius * 2.0
-	tube.radial_segments = 16
-	tube.rings = 6
-	segment.mesh = tube
-	segment.position = (from + to) * 0.5
-	segment.quaternion = Quaternion(Vector3.UP, direction.normalized())
-	segment.material_override = Realism.fabric(tint)
-	weapon_model.add_child(segment)
+func animate_weapon(delta: float) -> void:
+	if weapon_model.weapon != weapon and equip_time <= RAISE_TIME:
+		refresh_weapon_model(weapon)
+	var lowered := 0.0
+	if equip_time > RAISE_TIME:
+		lowered = 1.0 - smoothstep(RAISE_TIME, SWITCH_TIME, equip_time)
+	else:
+		lowered = smoothstep(0.0, RAISE_TIME, equip_time)
+	var phase := 0.0
+	if reload_time > 0.0 and weapon_model.weapon == weapon:
+		# Advance between network snapshots, with bounded correction when a new one arrives.
+		if visible_reload_time <= 0.0:
+			visible_reload_time = reload_time
+		else:
+			visible_reload_time = clampf(visible_reload_time - delta, maxf(0.001, reload_time - 0.075), reload_time + delta * 2.0)
+		phase = clampf(1.0 - visible_reload_time / Weapons.KITS[weapon].reload, 0.0, 1.0)
+	else:
+		visible_reload_time = 0.0
+	var cant := smoothstep(0.0, 0.16, phase) * (1.0 - smoothstep(0.82, 1.0, phase))
+	weapon_model.position = Vector3(0.025 * lowered - 0.10 * cant, -0.20 * lowered + 0.095 * cant, 0.061 * lowered - 0.025 * cant)
+	weapon_model.rotation = Vector3(-0.46 * lowered + 0.045 * cant, -0.12 * lowered - 0.12 * cant, -0.22 * lowered - 0.24 * cant)
+	var reload_rounds := maxi(1, mini(magazine_capacity() - ammo, reserve))
+	weapon_model.animate(phase, reload_rounds, single_grip(), since_shot)
 
 
 func magazine_capacity() -> int:
@@ -206,17 +196,24 @@ func take_weapon(stock: Vector3i) -> Vector3i:
 func equip(slot: int) -> void:
 	var stock: Vector3i = holsters[slot]
 	weapon_slot = slot
-	weapon = stock.x
 	ammo = stock.y
 	reserve = stock.z
 	reload_time = 0.0
 	fire_wait = maxf(fire_wait, 0.18)
+	apply_equipped_weapon(stock.x, SWITCH_TIME)
+
+
+func apply_equipped_weapon(kind: int, remaining: float) -> void:
+	if weapon == kind:
+		return
+	weapon = kind
+	visible_reload_time = 0.0
+	equip_time = remaining
 	aim_amount = 0.0
 	view_kick = Vector2.ZERO
 	recoil = 0.0
 	recoil_sequence = 0
 	since_shot = 5.0
-	refresh_weapon_model()
 
 
 func adjust_view(relative: Vector2) -> void:
@@ -255,7 +252,8 @@ func move_operator(delta: float, frame: Dictionary) -> void:
 		return
 	var axis: Vector2 = frame.get("axis", Vector2.ZERO)
 	var sprinting: bool = frame.get("run", false)
-	var aim_request: bool = frame.get("aim", false) and (not sprinting or axis.is_zero_approx()) and reload_time <= 0.0 and dash_time <= 0.0
+	equip_time = maxf(0.0, equip_time - delta)
+	var aim_request: bool = frame.get("aim", false) and (not sprinting or axis.is_zero_approx()) and reload_time <= 0.0 and dash_time <= 0.0 and equip_time <= READY_TIME
 	var feel: Dictionary = Weapons.FEEL[weapon]
 	aim_amount = move_toward(aim_amount, 1.0 if aim_request else 0.0, delta / float(feel.ads_time))
 	since_shot += delta
@@ -281,7 +279,8 @@ func move_operator(delta: float, frame: Dictionary) -> void:
 		var aim_offset := Weapons.sight_offset(weapon) * raise_curve
 		var motion := (1.0 - raise_curve * 0.82) * sway
 		rig.position = Vector3(sin(phase) * motion * 0.015, cos(phase * 2.0) * motion * 0.010, recoil) + aim_offset
-		rig.rotation = Vector3(recoil * 0.65 - (0.24 if reload_time > 0.0 else 0.0), view_kick.y * 0.52, view_kick.y * 0.22)
+		rig.rotation = Vector3(recoil * 0.65, view_kick.y * 0.52, view_kick.y * 0.22)
+		animate_weapon(delta)
 		update_camera_angles()
 
 

@@ -4,7 +4,11 @@
 
 [下载 Windows 试玩版](https://github.com/kxc1006/echo-warehouse/releases/latest)
 
-![0.6 的射击靶场实机画面](docs/range-v0.6.png)
+![0.7 实机演示，依次展示手枪换弹、切到卡宾枪和散射枪逐颗装填](docs/weapon-handling-v0.7.gif)
+
+## 0.7 第一人称手臂与武器操作
+
+第一人称手部使用带手指骨骼的模型，并配上皮革手套、粗织布袖和护指。按 R 可看到手枪、冲锋枪和卡宾枪的换匣动作，散射枪按缺少的弹数逐颗装填。按 1 / 2 切枪时，当前武器先放低，新武器再抬起。切枪会取消未完成的换弹。
 
 ## 0.6 写实材质与射击靶场
 
@@ -32,7 +36,7 @@
 
 - 主玩法为双人行动，房主开房后等第二人加入。另一窗口选干员再加入，空地址默认 `127.0.0.1`。选了同一干员时，第二人会补到下一位。同一台机器上可以用 Alt+Tab 切换窗口。
 - 单人训练使用同样的搜刮和入库规则，可以独立试玩。
-- 队友也可以输入房主的局域网 IPv4。房主使用 UDP 端口 28645，两个窗口都用 0.6。
+- 队友也可以输入房主的局域网 IPv4。房主使用 UDP 端口 28645，两个窗口都用 0.7。
 
 ## 路线
 
@@ -65,4 +69,4 @@
 
 在 Godot 4.7.2 标准版中导入 `project.godot`，等待模型和贴图导入后按 F5 运行。工程默认使用 Forward+。着色器和原始贴图在项目内，音效在运行中合成。
 
-验证入口包括 `--smoke-range`、`--smoke-solo`、`--smoke-ai`、`--smoke-roles`、`--smoke-weapons`、`--smoke-cargo`、`--smoke-host` 和 `--smoke-client`。将参数放在 Godot 参数终止符 `--` 之后。测试仓库读写时将 `ECHO_TEST_STASH` 指向一个独立临时目录。双人验证先启动 `--smoke-host`，再启动 `--smoke-client`。
+验证入口包括 `--smoke-handling`、`--smoke-range`、`--smoke-solo`、`--smoke-ai`、`--smoke-roles`、`--smoke-weapons`、`--smoke-cargo`、`--smoke-host` 和 `--smoke-client`。将参数放在 Godot 参数终止符 `--` 之后。测试仓库读写时将 `ECHO_TEST_STASH` 指向一个独立临时目录。双人验证先启动 `--smoke-host`，再启动 `--smoke-client`。

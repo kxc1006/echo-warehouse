@@ -3,11 +3,9 @@ extends RefCounted
 const VIEW_LAYER := 2
 const CARBINE_TEXTURES := "res://realism/carbine/M4A1_"
 const CRATE := preload("res://realism/crate_real.glb")
-const FABRIC := preload("res://glove_fabric.gdshader")
 
 static var finishes: Dictionary = {}
 static var carbine_finish: StandardMaterial3D
-static var fabric_colors: Dictionary = {}
 
 
 static func environment() -> Environment:
@@ -78,15 +76,6 @@ static func coat_weapon(model: Node3D, full_texture := false) -> void:
 static func add_view_lighting(camera: Camera3D) -> void:
 	add_view_light(camera, Vector3(-0.18, 0.04, -0.31), Color("e7edf4"), 0.92)
 	add_view_light(camera, Vector3(0.55, 0.19, -0.90), Color("f4dac0"), 0.74)
-
-
-static func fabric(tint: Color) -> ShaderMaterial:
-	if not fabric_colors.has(tint):
-		var surface := ShaderMaterial.new()
-		surface.shader = FABRIC
-		surface.set_shader_parameter("fabric_color", tint)
-		fabric_colors[tint] = surface
-	return fabric_colors[tint]
 
 
 static func add_view_light(camera: Camera3D, at: Vector3, tint: Color, energy: float) -> void:

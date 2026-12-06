@@ -14,6 +14,10 @@ func run(instance: Node3D) -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--preview"):
 		await preview()
+	elif args.has("--preview-handling"):
+		await preview_handling()
+	elif args.has("--smoke-handling"):
+		await smoke_handling()
 	elif args.has("--smoke-solo"):
 		await solo()
 	elif args.has("--smoke-ai"):
@@ -233,7 +237,7 @@ func weapons_and_loop() -> void:
 	game.handle_action(1, "interact")
 	check(actor.weapon == Weapons.CARBINE and game.world.armory[3].stock == Vector3i(Weapons.SMG, remaining_smg, 36), "swapping stocks the previous weapon with its actual remaining ammo")
 	actor.input_frame = {"aim": true}
-	await frames(18)
+	await frames(32)
 	check(actor.camera.fov < 60, "carbine aimed view zooms in")
 	actor.input_frame = {}
 	await aim_guard(actor, 0, 4.5)
@@ -255,7 +259,7 @@ func weapons_and_loop() -> void:
 	await approach_rack(dash, 0)
 	game.handle_action(1, "interact")
 	check(dash.weapon == Weapons.HUSH and dash.ammo == 7, "Dash can equip the low-noise sidearm")
-	await frames(18)
+	await frames(22)
 	for guard in game.guards:
 		guard.health = 0
 	game.guards[0].health = 100
@@ -264,7 +268,7 @@ func weapons_and_loop() -> void:
 	check(game.heard_shots.is_empty(), "low-noise sidearm does not alert a guard seven units away")
 	await frames(23)
 	game.handle_action(1, "slot_one")
-	await frames(13)
+	await frames(21)
 	game.handle_action(1, "fire")
 	check(game.heard_shots.size() == 1, "service pistol alerts the same guard from that position")
 	game.rotate_loot_site()
@@ -395,9 +399,9 @@ func range_feel() -> void:
 	for weapon in range(Weapons.KITS.size()):
 		if weapon != Weapons.SERVICE:
 			game.handle_action(1, "range_weapon")
-		check(actor.weapon == weapon and actor.weapon_model.has_node("ImportedWeapon"), "equipped imported model for weapon %d" % weapon)
 		actor.input_frame = {"aim": true}
-		await frames(25)
+		await frames(33)
+		check(actor.weapon == weapon and actor.weapon_model.weapon == weapon and actor.weapon_model.has_node("ImportedWeapon"), "equipped imported model for weapon %d" % weapon)
 		fovs.append(actor.camera.fov)
 		check(is_equal_approx(actor.camera.fov, Weapons.FEEL[weapon].fov) and game.hud.aim_dot.visible == Weapons.FEEL[weapon].dot, "ADS reaches the tuned sight for weapon %d" % weapon)
 		actor.view_kick = Vector2.ZERO
@@ -410,10 +414,85 @@ func range_feel() -> void:
 	check(kicks[Weapons.SCATTER] > kicks[Weapons.CARBINE] and kicks[Weapons.CARBINE] > kicks[Weapons.SERVICE] and kicks[Weapons.SERVICE] > kicks[Weapons.HUSH], "weapon recoil impulses preserve distinct weight and feel")
 	game.handle_action(1, "range_weapon")
 	game.handle_action(1, "range_weapon")
-	await frames(16)
+	await frames(21)
 	actor.input_frame = {"trigger": true}
 	await frames(35)
 	check(actor.weapon == Weapons.SMG and actor.recoil_sequence >= 5 and actor.ammo < 14, "SMG automatic fire builds recoil across a burst")
+
+
+func smoke_handling() -> void:
+	game.smoke_mode = "handling"
+	game.on_play("range", Roles.SCENT, "")
+	await frames(12)
+	var actor: Operator = game.get_local()
+	var first := actor.weapon_model
+	check(first.right_hand.skeleton.get_bone_count() == 16 and first.left_hand.skeleton.get_bone_count() == 16, "first-person hands each use 16 skinned bones")
+	game.handle_action(1, "fire")
+	game.handle_action(1, "reload")
+	await frames(20)
+	check(first.magazine_rest.distance_to(first.magazine.position) > 0.065 and actor.ammo == 7, "the pistol magazine comes out before ammo is credited")
+	await frames(17)
+	check(first.magazine.visible and first.magazine_rest.distance_to(first.magazine.position) > 0.010, "the incoming pistol magazine travels with the reload hand")
+	await frames(38)
+	check(actor.reload_time == 0.0 and actor.ammo == 8 and actor.reserve == 23 and first.magazine_rest.is_equal_approx(first.magazine.position), "reload seats the magazine and credits ammo exactly once")
+	game.handle_action(1, "range_weapon")
+	await frames(5)
+	check(actor.weapon == Weapons.SMG and actor.weapon_model == first and first.position.y < -0.025, "switch lowers the outgoing gun before replacing the model")
+	game.handle_action(1, "fire")
+	check(actor.ammo == 18, "the player cannot shoot during the swap")
+	await frames(22)
+	check(actor.weapon_model.weapon == Weapons.SMG and actor.weapon_model.position.is_zero_approx(), "the incoming gun rises and returns to its ready pose")
+	game.handle_action(1, "fire")
+	game.handle_action(1, "reload")
+	await frames(15)
+	game.handle_action(1, "range_weapon")
+	check(actor.weapon == Weapons.SCATTER and actor.reload_time == 0.0, "switching interrupts reload without transferring ammo")
+	await frames(22)
+	actor.ammo = 1
+	game.handle_action(1, "reload")
+	var pickups := 0
+	var visible_shell := false
+	for frame in 112:
+		await frames(1)
+		if actor.weapon_model.shell.visible and not visible_shell:
+			pickups += 1
+		visible_shell = actor.weapon_model.shell.visible
+	check(pickups == 3 and actor.ammo == 4 and actor.reserve == 5, "three missing shells are shown and the correct number is taken from reserve")
+
+
+func preview_handling() -> void:
+	game.smoke_mode = "preview"
+	game.on_play("range", Roles.SCENT, "")
+	game.notice_left = 0.0
+	var actor: Operator = game.get_local()
+	actor.view_pitch = -0.13
+	await frames(22)
+	await capture_handling("ready")
+	game.handle_action(1, "fire")
+	await frames(20)
+	game.handle_action(1, "reload")
+	await frames(20)
+	await capture_handling("pistol-magazine")
+	await frames(63)
+	actor.take_weapon(Vector3i(Weapons.CARBINE, 3, 10))
+	await frames(32)
+	game.handle_action(1, "reload")
+	await frames(64)
+	await capture_handling("carbine-magazine")
+	await frames(49)
+	actor.take_weapon(Vector3i(Weapons.SCATTER, 2, 8))
+	await frames(30)
+	game.handle_action(1, "reload")
+	await frames(28)
+	await capture_handling("shell")
+	await frames(95)
+	game.handle_action(1, "slot_one")
+	await frames(34)
+
+
+func capture_handling(label: String) -> void:
+	await RenderingServer.frame_post_draw
+	check(get_viewport().get_texture().get_image().save_png("../preview-handling-%s.png" % label) == OK, "captured %s" % label)
 
 
 func network_host() -> void:
@@ -462,6 +541,13 @@ func network_host() -> void:
 			break
 		await frames(1)
 	check(other.ammo < 18 and other.aim_amount > 0.7, "remote ADS reaches the server and applies the confirmed shot")
+	var saw_reload: bool = other.reload_time > 0.0
+	for index in range(135):
+		saw_reload = saw_reload or other.reload_time > 0.0
+		if saw_reload and other.reload_time == 0.0:
+			break
+		await frames(1)
+	check(saw_reload and other.ammo == 18 and other.reserve == 35, "host authorizes client reload and transfers the round exactly once")
 	other.position = Warehouse.LOOT + Vector3(0, -0.18, 1.05)
 	for index in range(220):
 		if game.carrier == other_id:
@@ -486,7 +572,7 @@ func network_client() -> void:
 		if game.get_local() != null:
 			break
 		await frames(1)
-	var actor: CharacterBody3D = game.get_local()
+	var actor: Operator = game.get_local()
 	check(actor != null and actor.role == 1 and game.actors.size() == 2, "client receives both players and complementary role")
 	if actor == null:
 		return
@@ -494,6 +580,9 @@ func network_client() -> void:
 	var saw_scent := false
 	var saw_gate_open := false
 	var saw_shared_sidearm := false
+	var saw_switch_motion := false
+	var saw_magazine_motion := false
+	var requested_reload := false
 	for index in range(1360):
 		saw_gate_open = saw_gate_open or game.world.gate_open
 		saw_shared_sidearm = saw_shared_sidearm or (game.actors[1].weapon == Weapons.HUSH and game.world.armory[0].stock.x < 0)
@@ -505,16 +594,25 @@ func network_client() -> void:
 			game.submit_action("interact")
 		elif actor.position.distance_to(Vector3(-4.35, 0.025, 6.95)) < 1.7 and actor.pack.is_empty() and game.cargo.caches.size() > Salvage.CACHE_LAYOUT.size():
 			game.submit_action("interact")
-		if actor.weapon == Weapons.SMG and actor.ammo == 18:
-			actor.input_frame.aim = true
-			if index % 16 == 0:
-				game.submit_action("fire")
+		if actor.weapon == Weapons.SMG:
+			saw_switch_motion = saw_switch_motion or actor.weapon_model.position.y < -0.025
+			if actor.weapon_model.weapon == Weapons.SMG:
+				var view := actor.weapon_model
+				saw_magazine_motion = saw_magazine_motion or view.magazine.position.distance_to(view.magazine_rest) > 0.04
+			if not requested_reload:
+				actor.input_frame.aim = true
+				if actor.ammo < 18:
+					game.submit_action("reload")
+					requested_reload = true
+				elif index % 16 == 0:
+					game.submit_action("fire")
 		if game.finished != "":
 			break
 		await frames(1)
 	check(saw_scent, "client receives scent cues for its selected role")
 	check(saw_gate_open, "client receives the authority's voice gate state")
 	check(saw_shared_sidearm and actor.alternate == Weapons.SMG and actor.weapon == Weapons.SERVICE, "client receives equipment state and switches to a sidearm when carrying")
+	check(saw_switch_motion and saw_magazine_motion, "client plays switch and mag motion from the authoritative state")
 	check(actor.pack == PackedInt32Array([Salvage.DOCUMENT]), "client sees its own synced backpack")
 	check(game.finished.contains("撤离成功"), "client receives confirmed joint extraction")
 	check(game.round_report.contains("开火"), "client receives the team's combat debrief")
@@ -559,7 +657,7 @@ func preview() -> void:
 	await RenderingServer.frame_post_draw
 	check(get_viewport().get_texture().get_image().save_png("../preview-range-service.png") == OK, "first person scanned pistol rendered")
 	gunner.take_weapon(Vector3i(Weapons.CARBINE, 5, 10))
-	await frames(10)
+	await frames(25)
 	await RenderingServer.frame_post_draw
 	check(get_viewport().get_texture().get_image().save_png("../preview-range-hip.png") == OK, "first person imported carbine rendered")
 	gunner.input_frame = {"aim": true}
