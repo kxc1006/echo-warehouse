@@ -1,0 +1,8 @@
+# Godot editor cache
+/.godot/
+
+# Local exports
+/build/
+/dist/
+*.exe
+*.pck
