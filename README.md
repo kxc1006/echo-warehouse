@@ -1,74 +1,97 @@
-# 回声仓库
+# Echo Warehouse
 
-**简体中文** | [English](README.en.md)
+**English** | [简体中文](README.zh-CN.md)
 
-原创 3D 第一人称搜打撤原型。两名干员在六分钟内进仓、搜刮、回收信标。装卸区二楼有两处货台，信标在局与局之间轮换。带回信标后，所有存活干员在撤离区守住五秒才能完成撤离。
+A six-minute, two-player extraction game built in Godot. Recover a beacon from
+one of two loading platforms, bring it back to the exit, and keep every surviving
+teammate inside the extraction zone for five seconds. If anyone steps out, the
+countdown starts over.
 
-[下载 Windows 试玩版](https://github.com/kxc1006/echo-warehouse/releases/latest)
+**[Download the Windows build](https://github.com/kxc1006/echo-warehouse/releases/latest)** · [Asset credits and QA](docs/QA.md)
 
-![0.7 实机演示，依次展示手枪换弹、切到卡宾枪和散射枪逐颗装填](docs/weapon-handling-v0.7.gif)
+![In-game footage showing the first-person animation system in version 0.7](docs/weapon-handling-v0.7.gif)
 
-## 0.7 第一人称手臂与武器操作
+## Start a run
 
-第一人称手部使用带手指骨骼的模型，并配上皮革手套、粗织布袖和护指。按 R 可看到手枪、冲锋枪和卡宾枪的换匣动作，散射枪按缺少的弹数逐颗装填。按 1 / 2 切枪时，当前武器先放低，新武器再抬起。切枪会取消未完成的换弹。
+- **Solo:** Choose the training mode to try the full loot and extraction loop.
+- **Local co-op:** Open two copies of the same build. Host a session in one,
+  then join in the other with the address blank (defaults to `127.0.0.1`).
+  Use Alt+Tab to switch windows. If both players choose the same operator, the
+  second player gets the next available one.
+- **LAN:** Join using the host's local IPv4 address. Both clients should use
+  version 0.7. The host listens on UDP port 28645.
 
-## 0.6 写实材质与射击靶场
+## Inside the warehouse
 
-从主菜单点「射击靶场」。按 T 轮换五把枪，按住右键开镜。靶标击倒后会自动恢复，F10 回整备。冲锋枪连射会逐渐横摆和上抬，散射枪单发回正较慢，卡宾枪放大倍率较高，低噪手枪的回正较快。白色提示为命中，琥珀色提示为击倒。打墙只会看到落点效果。
+Information is asymmetric. Echo sees recent footsteps, while Scent can trace
+older movement. Share markers with your teammate and decide who will scout,
+carry the beacon, and help a downed partner.
 
-勤务手枪、低噪手枪和卡宾枪使用新模型与贴图。冲锋枪和散射枪的金属件、仓库地面、混凝土墙和箱组更新了材质。靶场加了纸靶和灯光，便于对比腰射与开镜。[素材署名与 QA](docs/QA.md)
+Take the west stairs in the original warehouse, then follow the cyan markings
+through the upper walkway. The east stairs are in the loading area. At ground
+level, choose between the sound-activated south door and the maintenance path
+on the north side. Search both upstairs platforms: the beacon moves between runs.
 
-## 核心玩法
+### Cargo and persistence
 
-两名玩家掌握不同的线索。回声感知刚响起的脚步，嗅迹追踪已经发生的移动。玩家可以用标记把看到的线索告诉队友，然后决定谁探路、谁掩护、谁带箱。
+Each pack has four slots. Most operators can carry 10 kg; Heavy can carry
+14 kg. Cargo ranges from 1 kg shipping records to a 6 kg control core.
+The beacon adds another 4 kg. Removing it brings in reinforcements.
 
-进场带的是勤务手枪。沿路武器架谁先拾取谁就拿走，第二枪槽只容纳一把武器。换枪时，旧武器连同剩余弹药留在架上，队友也可以接手。枪声越大，越多守卫会朝声音警戒。
+Hold still for roughly a second to search a sealed container. Press **F**
+again to take one item at a time. An interrupted search can be retried.
+Drop cargo from the inventory or hand off the beacon with **B**. A downed
+player drops both cargo and the beacon for teammates to recover.
 
-四格背包有负重上限。重臂能扛更多。信标加重 4 kg，携带信标或上了重载的队员只能用单手武器。可以让一人背信标和高价值货物，另一人轻装用长枪掩护。取出信标后入口会出现增援。任何一名存活队员走出撤离区，五秒确认都会重来。
+Only items carried out by survivors enter the local stash. The results
+screen shows this run's haul; the loadout screen shows the cumulative stash.
+Two game windows on the same computer share that stash.
 
-## 战利品和仓库
+## Operators
 
-- 靠近封存物资箱，按 F 搜索，站定约一秒，打开后再按 F 每次拿一件。打断搜索可以重试。
-- 背包有四格。普通干员限重 10 kg，重臂 14 kg。物资从 1 kg 的货运档案到 6 kg 的控制核心，价值从 80 到 1150 不等。
-- Tab 查看背包，点行末的「放下」可把这件物资留给队友。B 放下信标，队友用 F 接手。
-- 倒地会把背包物资和手上的信标掉在原地。其他干员可以重新捡起来。
-- 成功撤离后，存活干员自己背包里的物资和估值写入本机仓库。物资留在地上或行动失败时不会入库。结算显示本次实收，整备界面的「查看本机仓库」显示累计库存。同一台电脑开的两个窗口共享本机仓库。
+| Operator | Distinctive ability |
+| --- | --- |
+| Echo (回声) | Nearby movement leaves cyan traces through walls. Distant vision fades. |
+| Scent (嗅迹) | Hold Q to follow orange trails. Stand still and hold X for three seconds to recover. |
+| Quiet (静频) | Cannot hear nearby movement. Resists stun slowdown but still experiences the flash effect. |
+| Heavy (重臂) | Carries more weight and can drag a downed teammate with F. Rescue counts at extraction. |
+| Dash (飞步) | Tap Q to dash right or A + Q to dash left. Unavailable while carrying the beacon. |
+| Stealth (潜行) | Quieter steps. A teammate can help with the sound-activated door. |
 
-## 开始试玩
+## Controls
 
-- 主玩法为双人行动，房主开房后等第二人加入。另一窗口选干员再加入，空地址默认 `127.0.0.1`。选了同一干员时，第二人会补到下一位。同一台机器上可以用 Alt+Tab 切换窗口。
-- 单人训练使用同样的搜刮和入库规则，可以独立试玩。
-- 队友也可以输入房主的局域网 IPv4。房主使用 UDP 端口 28645，两个窗口都用 0.7。
+| Input | In-game action |
+| --- | --- |
+| WASD / mouse | Move / look |
+| Shift / Space | Sprint / jump |
+| F / G | Interact / mark |
+| Tab / B | Inventory / drop beacon |
+| Left / right mouse | Primary / secondary action |
+| 1, 2 / R / V | Switch slots / reload / utility |
+| T | Cycle equipment in the training range |
+| Esc / click | Release / capture mouse |
+| F10 | Return to the menu |
 
-## 路线
+## Development
 
-- 西梯位于原来的仓库。上到二楼后，沿青色标线穿过连廊进入装卸区。
-- 东梯位于装卸区。地面可以走南侧声控门，也可以从北侧检修通道绕行。
-- 信标可能在二楼连廊旁货台，也可能在二楼北侧货台。
+Version 0.7 adds articulated first-person hands, gloves, sleeves, and interruptible
+equipment animations. Version 0.6 introduced new industrial materials, range
+lighting, and resettable targets with visual feedback.
 
-## 武器架
+Open `project.godot` in **Godot 4.7.2 Standard**, wait for asset import, and
+press F5. The project uses Forward+, includes shaders and source textures,
+and synthesizes sound effects at runtime.
 
-| 武器 | 位置 | 用途 |
-| --- | --- | --- |
-| 低噪手枪 | 入口前方 | 单手可用，枪声小，需要多打几发 |
-| 巡逻冲锋枪 | 旧仓西梯前 | 按住左键连续射击，适合中近距离持续交火 |
-| 近卫散射枪 | 北侧检修通道东端 | 一发散成多条弹道，适合近距离，动静最大 |
-| 巡检卡宾枪 | 旧仓二楼 | 单发，右键放大视野，便于看清更远的目标，弹量少 |
+Pass smoke-test flags after Godot's `--` separator. Set `ECHO_TEST_STASH`
+to a separate temporary directory for persistence tests. For a two-client
+check, launch the host before the client.
 
-## 操作
+```sh
+godot --path . -- --smoke-solo
+godot --path . -- --smoke-host
+# In a second terminal:
+godot --path . -- --smoke-client
+```
 
-- WASD 移动，鼠标转向，左键射击，按住右键瞄准，Shift 冲刺，空格跳跃。
-- R 装填，F 搜索、拾取或开门，1 / 2 切换武器，G 标记，V 投震撼弹，B 放下信标，Tab 查看背包。
-- 回声的远处视野随距离衰减，近处脚步会在墙后留下青色回声点。
-- 嗅迹按住 Q 查看橙色气味路径。追踪负荷过高时，站定并按住 X 调息 3 秒。
-- 静频听不到环境中的脚步和枪声，免疫震撼减速，仍会被闪光晃到。
-- 重臂平时移动稍慢，搬箱不会再被减速。靠近倒地队友按 F 拖行，再按一次松手。把伤员拖进撤离区，结算会标记伤员已撤离。
-- 飞步跑得快，只能装备单手武器，初始手枪弹仓为 6 发。按 Q 向右侧闪，按住 A 再按 Q 向左闪，携带信标箱期间暂停侧闪。
-- 潜行的脚步更难被守卫听见。遇到声控门可以请队友开门，单人可以走北侧检修通道。
-- Esc 释放鼠标，点击场景恢复操作，F10 返回主菜单。
-
-## Godot 工程
-
-在 Godot 4.7.2 标准版中导入 `project.godot`，等待模型和贴图导入后按 F5 运行。工程默认使用 Forward+。着色器和原始贴图在项目内，音效在运行中合成。
-
-验证入口包括 `--smoke-handling`、`--smoke-range`、`--smoke-solo`、`--smoke-ai`、`--smoke-roles`、`--smoke-weapons`、`--smoke-cargo`、`--smoke-host` 和 `--smoke-client`。将参数放在 Godot 参数终止符 `--` 之后。测试仓库读写时将 `ECHO_TEST_STASH` 指向一个独立临时目录。双人验证先启动 `--smoke-host`，再启动 `--smoke-client`。
+Other checks: `--smoke-handling`, `--smoke-range`, `--smoke-ai`,
+`--smoke-roles`, `--smoke-weapons`, and `--smoke-cargo`.
