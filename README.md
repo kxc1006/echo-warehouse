@@ -9,7 +9,9 @@ countdown starts over.
 
 **[Download the Windows build](https://github.com/kxc1006/echo-warehouse/releases/latest)** · [Asset credits and QA](docs/QA.md)
 
-![In-game footage showing the first-person animation system in version 0.7](docs/weapon-handling-v0.7.gif)
+![First-person animation in the training area with English HUD labels](docs/preview-en.gif)
+
+This preview uses English labels. The Windows build uses the [original Chinese HUD](docs/weapon-handling-v0.7.gif).
 
 ## Start a run
 
