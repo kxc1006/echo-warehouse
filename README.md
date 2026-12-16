@@ -1,5 +1,7 @@
 # 回声仓库
 
+**简体中文** | [English](README.en.md)
+
 原创 3D 第一人称搜打撤原型。两名干员在六分钟内进仓、搜刮、回收信标。装卸区二楼有两处货台，信标在局与局之间轮换。带回信标后，所有存活干员在撤离区守住五秒才能完成撤离。
 
 [下载 Windows 试玩版](https://github.com/kxc1006/echo-warehouse/releases/latest)
